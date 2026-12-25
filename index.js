@@ -245,29 +245,41 @@ exports.getNames = function (lang, options = {}) {
   });
 };
 
+function countryNameMatcher(name, lang, normalize) {
+  const lower = normalize(name.toLowerCase());
+  const locale = lang.toLowerCase();
+  if (locale !== "tr" && locale !== "az") {
+    return (candidate) => normalize(candidate.toLowerCase()) === lower;
+  }
+
+  // Keep default casing for existing inputs and also match I/ı and İ/i.
+  const local = normalize(name.toLocaleLowerCase(locale));
+  return (candidate) =>
+    normalize(candidate.toLowerCase()) === lower ||
+    normalize(candidate.toLocaleLowerCase(locale)) === local;
+}
+
 /*
  * @param name name
  * @param lang language for country name
  * @return ISO 3166-1 alpha-2 or undefined
  */
 exports.getAlpha2Code = function (name, lang) {
-  const normalizeString = (string) => string.toLowerCase();
-  const areSimilar = (a, b) => normalizeString(a) === normalizeString(b);
-
   try {
+    const matches = countryNameMatcher(name, lang, (value) => value);
     const codenames = registeredLocales[lang.toLowerCase()];
     for (const p in codenames) {
       if (!hasOwnProperty(codenames, p)) {
         continue;
       }
       if (typeof codenames[p] === "string") {
-        if (areSimilar(codenames[p], name)) {
+        if (matches(codenames[p])) {
           return p;
         }
       }
       if (Array.isArray(codenames[p])) {
         for (const mappedName of codenames[p]) {
-          if (areSimilar(mappedName, name)) {
+          if (matches(mappedName)) {
             return p;
           }
         }
@@ -285,23 +297,21 @@ exports.getAlpha2Code = function (name, lang) {
  * @return ISO 3166-1 alpha-2 or undefined
  */
 exports.getSimpleAlpha2Code = function (name, lang) {
-  const normalizeString = (string) => removeDiacritics(string.toLowerCase());
-  const areSimilar = (a, b) => normalizeString(a) === normalizeString(b);
-
   try {
+    const matches = countryNameMatcher(name, lang, removeDiacritics);
     const codenames = registeredLocales[lang.toLowerCase()];
     for (const p in codenames) {
       if (!hasOwnProperty(codenames, p)) {
         continue;
       }
       if (typeof codenames[p] === "string") {
-        if (areSimilar(codenames[p], name)) {
+        if (matches(codenames[p])) {
           return p;
         }
       }
       if (Array.isArray(codenames[p])) {
         for (const mappedName of codenames[p]) {
-          if (areSimilar(mappedName, name)) {
+          if (matches(mappedName)) {
             return p;
           }
         }
