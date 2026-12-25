@@ -124,6 +124,20 @@ describe("i18n for iso 3166-1", function () {
       assert.strictEqual(Object.keys(i18niso.getNumericCodes()).length, 250);
     });
   });
+  ["getAlpha2Code", "getSimpleAlpha2Code"].forEach(function (method) {
+    describe(method + " with Turkish and Azerbaijani casing", function () {
+      it("matches dotted and dotless I in country names and aliases", function () {
+        assert.strictEqual(i18niso[method]("TÜRKİYE", "TR"), "TR");
+        assert.strictEqual(i18niso[method]("MISIR", "tr"), "EG");
+        assert.strictEqual(i18niso[method]("AMERİKA", "tr"), "US");
+        assert.strictEqual(i18niso[method]("italiya", "az"), "IT");
+      });
+      it("keeps existing case-insensitive matches", function () {
+        assert.strictEqual(i18niso[method]("TÜRKIYE", "tr"), "TR");
+        assert.strictEqual(i18niso[method]("ITALY", "en"), "IT");
+      });
+    });
+  });
   describe("getAlpha2Code", function () {
     it("missing name", function () {
       assert.strictEqual(i18niso.getAlpha2Code("XXX", "de"), undefined);
